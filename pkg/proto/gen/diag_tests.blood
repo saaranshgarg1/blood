@@ -556,6 +556,21 @@ test "E05 commits compound relative type lookup to the innermost visible first c
     expect_valid("${hdr}package p; message B { message C {} } service S { rpc B(B.C) returns (B.C); }")
 }
 
+test "unimported sibling file does not hide an imported outer type for a bare name" {
+    let hdr = "syntax = \"proto3\"; "
+    let res = build_schema([
+        source_of("item.proto", "${hdr}package shop; message Item {}"),
+        source_of("other.proto", "${hdr}package shop.ui; message Item {}"),
+        source_of("view.proto", "${hdr}package shop.ui; import \"item.proto\"; message View { Item item = 1; }"),
+    ])
+    assert res.diagnostics.len() == 0
+    let .Some(sc) = res.schema else {
+        assert false
+        return
+    }
+    assert field_message_name(sc, "view.proto", "shop.ui.View", "item") is .Some(got) && got == "shop.Item"
+}
+
 test "compound relative shadowing respects package prefixes, services, RPCs, and import visibility" {
     let hdr = "syntax = \"proto3\"; "
     let outer = source_of("outer.proto", "${hdr}package b; message C {}")

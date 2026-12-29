@@ -700,14 +700,20 @@ priv fn lookup_named_type(
             let candidate = "${cur}.${raw_name}"
             if is_visible_map_entry(b, file_idx, candidate) { return .MapEntry(candidate) }
             if b.symbol_index.lookup_str(candidate) is .Some(si) {
-                return symbol_hit(mut b, file_idx, si, raw_name, span, mode)
+                if vis_has(b, file_idx, b.symbols[si].file_idx) {
+                    return symbol_hit(mut b, file_idx, si, raw_name, span, mode)
+                }
+                if hidden is .None { hidden = .Some(si) }
             }
         }
         cur = parent_scope(cur)
     }
     if is_visible_map_entry(b, file_idx, raw_name) { return .MapEntry(raw_name.clone()) }
     if b.symbol_index.lookup_str(raw_name) is .Some(si) {
-        return symbol_hit(mut b, file_idx, si, raw_name, span, mode)
+        if vis_has(b, file_idx, b.symbols[si].file_idx) {
+            return symbol_hit(mut b, file_idx, si, raw_name, span, mode)
+        }
+        if hidden is .None { hidden = .Some(si) }
     }
     if hidden is .Some(si) {
         return symbol_hit(mut b, file_idx, si, raw_name, span, mode)
